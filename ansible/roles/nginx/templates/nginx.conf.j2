@@ -1,0 +1,59 @@
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    root /var/www/html;
+    index index.html index.htm;
+
+    server_name _;
+
+    # Главная страница
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Reverse proxy для приложения
+    location /app/ {
+        proxy_pass http://app-server:8000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Таймауты прокси
+        proxy_connect_timeout 30s;
+        proxy_send_timeout 30s;
+        proxy_read_timeout 30s;
+    }
+
+    # Health check для приложения
+    location /app/health {
+        proxy_pass http://app-server:8000/health;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        access_log off;
+    }
+
+    # API endpoints
+    location /app/api/ {
+        proxy_pass http://app-server:8000/api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Настройка логов
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+
+    # Оптимизации производительности
+    client_max_body_size {{ client_max_body_size }};
+    client_body_timeout {{ client_body_timeout }};
+    client_header_timeout {{ client_header_timeout }};
+    send_timeout {{ send_timeout }};
+
+    # Безопасность
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+}

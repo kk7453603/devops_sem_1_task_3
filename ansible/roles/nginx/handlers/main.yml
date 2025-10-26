@@ -1,0 +1,7 @@
+---
+- name: restart nginx
+  shell: |
+    nginx -s reload || nginx
+  args:
+    executable: /bin/bash
+  become: yes
